@@ -3,9 +3,13 @@ import { Auth, authRoutes, seedAdmin } from './auth.js';
 import type { Config } from './config.js';
 import { openDb } from './db.js';
 import { HttpError } from './http.js';
+import { MATCH_ID, MatchEngine } from './match/engine.js';
+import { Hub, attachWebSocket } from './realtime/hub.js';
+import { matchRoutes } from './routes/matches.js';
 
 export interface App {
   server: FastifyInstance;
+  engine: MatchEngine;
   /** Starts the background work (the ball simulator). */
   start(): void;
   close(): Promise<void>;
@@ -46,13 +50,30 @@ export async function buildApp(config: Config): Promise<App> {
     reply.code(status).send({ error: status >= 500 ? 'Something went wrong' : error.message, code: error.code });
   });
 
+  const hub = new Hub();
+  const engine = new MatchEngine(
+    db,
+    { overs: config.overs, intervalMs: config.ballIntervalMs, retainCycles: config.retainCycles },
+    {
+      ball: (ball) => hub.publish(MATCH_ID, ball),
+      async overEnd() {},
+      async inningsEnd() {},
+    },
+  );
+  await engine.load();
+  attachWebSocket(server.server, hub, (matchId, since) => (matchId === MATCH_ID ? engine.ballsSince(since) : null));
+
   server.get('/api/health', async () => ({ status: 'ok' }));
   authRoutes(server, db, auth);
+  matchRoutes(server, engine, auth);
 
   return {
     server,
-    start() {},
+    engine,
+    start: () => engine.start(),
     async close() {
+      await engine.stop();
+      hub.close();
       await server.close();
       await db.close();
     },
