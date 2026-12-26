@@ -1,5 +1,8 @@
 import Fastify, { type FastifyInstance } from 'fastify';
+import { createCommentator } from './ai/commentary.js';
 import { createLlm } from './ai/llm.js';
+import { aiRoutes } from './ai/routes.js';
+import { summarise } from './ai/summary.js';
 import { Auth, authRoutes, seedAdmin } from './auth.js';
 import { chatRoutes } from './chat/routes.js';
 import type { Config } from './config.js';
@@ -56,17 +59,44 @@ export async function buildApp(config: Config): Promise<App> {
 
   const llm = createLlm(config);
   const hub = new Hub();
-  const engine = new MatchEngine(
+  const commentate = createCommentator(db, llm, config.overs);
+
+  // AI work happens in the background so it never delays a ball. It is tracked so shutdown can wait for it.
+  const pending = new Set<Promise<unknown>>();
+  const background = (work: Promise<unknown>) => {
+    const tracked = work.catch((error) => console.error('background work failed', error)).finally(() => pending.delete(tracked));
+    pending.add(tracked);
+  };
+
+  const engine: MatchEngine = new MatchEngine(
     db,
     { overs: config.overs, intervalMs: config.ballIntervalMs, retainCycles: config.retainCycles },
     {
-      ball: (ball) => hub.publish(MATCH_ID, ball),
+      ball: (ball) => {
+        hub.publish(MATCH_ID, ball);
+        background(
+          commentate(ball).then(async (text) => {
+            await engine.setCommentary(ball.seq, text);
+            hub.publish(MATCH_ID, { type: 'commentary', matchId: MATCH_ID, ballSeq: ball.seq, text });
+          }),
+        );
+      },
       async overEnd(over) {
         await scoreOver(db, over);
         hub.publish(MATCH_ID, { type: 'over', matchId: MATCH_ID, ...over, bucket: bucketOf(over.runs) });
       },
       async inningsEnd(cycle, card) {
         await voidInnings(db, cycle, card.innings);
+        background(
+          summarise(MATCH_ID, cycle, card, llm).then(async (summary) => {
+            await db.query(
+              `INSERT INTO summaries (match_id, cycle, innings, data) VALUES ($1, $2, $3, $4)
+               ON CONFLICT (match_id, cycle, innings) DO NOTHING`,
+              [MATCH_ID, cycle, card.innings, JSON.stringify(summary)],
+            );
+            hub.publish(MATCH_ID, summary);
+          }),
+        );
       },
     },
   );
@@ -79,6 +109,7 @@ export async function buildApp(config: Config): Promise<App> {
   matchRoutes(server, engine, auth);
   predictionRoutes(server, db, engine, auth);
   chatRoutes(server, db, hub, auth, llm);
+  aiRoutes(server, db, engine, auth, llm);
 
   return {
     server,
@@ -86,6 +117,7 @@ export async function buildApp(config: Config): Promise<App> {
     start: () => engine.start(),
     async close() {
       await engine.stop();
+      await Promise.all(pending);
       hub.close();
       await server.close();
       await db.close();

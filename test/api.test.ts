@@ -168,3 +168,28 @@ describe('chat', () => {
     expect(statuses).toEqual([201, 201, 201, 201, 201, 429]);
   });
 });
+
+describe('AI features', () => {
+  it('sends commentary for each ball without using up sequence numbers', async () => {
+    const client = listen(url, 'matchId=demo');
+    await client.opened;
+    const ball = await app.engine.bowl();
+    await waitFor(() => client.messages.some((m) => m.type === 'commentary' && m.ballSeq === ball.seq));
+    expect((await app.engine.bowl()).seq).toBe(ball.seq + 1);
+    client.close();
+  });
+
+  it('answers questions for signed-in fans only', async () => {
+    const path = '/api/matches/demo/ask';
+    expect((await call(url, path, { body: { question: 'What is the score?' } })).status).toBe(401);
+    const reply = await call(url, path, { token: await newFan(url), body: { question: 'What is the score?' } });
+    expect(reply.status).toBe(200);
+    expect(typeof reply.body.answer).toBe('string');
+  });
+
+  it('stores a summary with three highlights when an innings ends', async () => {
+    const summaries = (await call(url, '/api/matches/demo/summaries')).body.summaries;
+    expect(summaries.length).toBeGreaterThan(0);
+    expect(summaries[0].highlights).toHaveLength(3);
+  });
+});
