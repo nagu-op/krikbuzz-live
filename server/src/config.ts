@@ -12,6 +12,8 @@ export interface Config {
   llmApiKey: string | null;
   llmModel: string | null;
   llmPerMinute: number;
+  /** AI requests per day that the commentary writer may use. */
+  llmWriterPerDay: number;
   ballIntervalMs: number;
   overs: number;
   /** How many past replays of the demo match are kept. */
@@ -36,7 +38,8 @@ export function loadConfig(): Config {
     llmBaseUrl: (env.LLM_BASE_URL ?? 'https://api.groq.com/openai/v1').replace(/\/$/, ''),
     llmApiKey: env.LLM_API_KEY || null,
     llmModel: env.LLM_MODEL || null,
-    llmPerMinute: Number(env.LLM_RPM ?? 20),
+    llmPerMinute: Number(env.LLM_RPM ?? 10),
+    llmWriterPerDay: Number(env.LLM_WRITER_PER_DAY ?? 60),
     // The brief asks for at least one ball every 3 seconds. 2.5 s leaves room for jitter.
     ballIntervalMs: Math.min(Number(env.BALL_INTERVAL_MS ?? 2500), 2900),
     overs: Number(env.MATCH_OVERS ?? 20),

@@ -77,6 +77,11 @@ export class MatchEngine {
     return this.log.slice(low);
   }
 
+  /** The place in the looping match of the ball about to be bowled. */
+  nextBall(): { cycle: number; index: number } {
+    return { cycle: this.cycle, index: this.nextIndex };
+  }
+
   /** Where the latest ball was bowled. over 0 means nothing has been bowled yet. */
   position(): PredictionTarget {
     const last = this.log.at(-1);

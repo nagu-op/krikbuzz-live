@@ -6,6 +6,7 @@ import { createCommentator } from './ai/commentary.js';
 import { createLlm } from './ai/llm.js';
 import { aiRoutes } from './ai/routes.js';
 import { summarise } from './ai/summary.js';
+import { startWriter } from './ai/writer.js';
 import { Auth, authRoutes, seedAdmin } from './auth.js';
 import { chatRoutes } from './chat/routes.js';
 import type { Config } from './config.js';
@@ -62,7 +63,7 @@ export async function buildApp(config: Config): Promise<App> {
 
   const llm = createLlm(config);
   const hub = new Hub();
-  const commentate = createCommentator(db, llm, config.overs);
+  const commentate = createCommentator(db, config.overs);
 
   // AI work happens in the background so it never delays a ball. It is tracked so shutdown can wait for it.
   const pending = new Set<Promise<unknown>>();
@@ -124,11 +125,23 @@ export async function buildApp(config: Config): Promise<App> {
     });
   }
 
+  let stopWriter = async () => {};
+
   return {
     server,
     engine,
-    start: () => engine.start(),
+    start() {
+      engine.start();
+      if (config.llmApiKey && config.llmModel) {
+        stopWriter = startWriter(db, llm, {
+          overs: config.overs,
+          perDay: config.llmWriterPerDay,
+          position: () => engine.nextBall(),
+        });
+      }
+    },
     async close() {
+      await stopWriter();
       await engine.stop();
       await Promise.all(pending);
       hub.close();

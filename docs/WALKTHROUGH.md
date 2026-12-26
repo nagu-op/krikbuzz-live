@@ -15,7 +15,7 @@ commentary and understands questions, but it is never trusted with numbers."
 3. Add to the in-memory log and publish. No `await` between these.
 4. `server/src/realtime/hub.ts`, `publish()`: make the JSON once, send it to every socket.
 5. `web/src/useLiveMatch.ts`, `receive()`: check the number, update the screen.
-6. Meanwhile `server/src/ai/commentary.ts` writes a line and sends it as a second message.
+6. Meanwhile `server/src/ai/commentary.ts` picks the line for this ball and sends it as a second message.
 
 ## The three questions they told us about
 
@@ -45,6 +45,15 @@ commentary and understands questions, but it is never trusted with numbers."
   messages and show each fan a sample; keep limits and recent balls in Redis. **None of this is built.**
 
 ## Other likely questions
+
+**How can a free AI plan comment on a ball every few seconds?** It cannot, one request at a time:
+that is over 30,000 balls a day against a limit of a few hundred requests or fewer. The demo repeats
+five matches, so `server/src/ai/writer.ts` writes lines in batches of 15, checks each one, and
+stores it. A ball with no stored line yet gets a template. The rest of the quota is left for chat
+moderation and questions.
+
+**What can go wrong with batching?** The model can mix up balls. A reply with the wrong number of
+lines is dropped, and a line naming a player who is not part of that ball is rejected.
 
 **How are passwords stored?** scrypt with a random salt per user (`auth.ts`). Never the password itself.
 

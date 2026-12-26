@@ -3,7 +3,37 @@
 A real-time cricket match centre: live score, ball-by-ball commentary, over predictions, fan chat and
 "Ask the match". A built-in simulator plays an endless demo match (id `demo`). All teams and players are fictional.
 
-## Run it
+**Live link:** _add after deploying_
+
+Diagram, data model and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md)
+
+## Test logins
+
+These are public demo accounts for reviewers.
+
+| Role | Email | Password |
+|---|---|---|
+| Fan | _add after deploying_ | _add after deploying_ |
+| Admin | _add after deploying_ | _add after deploying_ |
+
+## Feature status
+
+| Requirement | Status |
+|---|---|
+| M1 Auth and roles | Done |
+| M2 Live feed and scorecard | Done |
+| M3 Realtime fan-out and replay | Done; 50 clients tested locally |
+| M4 Predictions and leaderboard | Done |
+| M5 Chat, rate limit, moderation | Done; word list plus AI when a key is set |
+| M6 AI commentary and Ask | Done; templates and rules when the AI is unavailable |
+| M7 Mobile UI, states, accessibility | Done |
+| G1 Two instances with Redis | Not built |
+| G2 Innings summary with 3 highlights | Done |
+| Bonus: offline scorecard (PWA) | Done |
+| Bonus: voice "Ask the match" | Built; needs a browser with speech recognition |
+| Bonus: push notifications | Not built |
+
+## Setup
 
 Needs Node 22 or newer. No database server or API key is needed locally.
 
@@ -13,7 +43,8 @@ npm run build
 npm start          # http://localhost:3000
 ```
 
-For development, run `npm run dev` and `npm run dev:web` in two terminals.
+To change settings, copy [`.env.example`](.env.example) to `.env`. For development, run `npm run dev`
+and `npm run dev:web` in two terminals.
 
 ```bash
 npm test           # contract, rules, engine and AI guardrail tests
@@ -21,32 +52,11 @@ npm run typecheck
 npm run loadtest -- http://localhost:3000 50 30
 ```
 
-## How it fits together
+## Deploying
 
-```mermaid
-flowchart LR
-  S[Simulator] --> E[Match engine]
-  E -->|1. store| DB[(Postgres)]
-  E -->|2. broadcast| H[WebSocket hub]
-  H --> F[Fans]
-  E -.->|3. in background| AI[AI commentary]
-  AI -.-> H
-  F -->|REST| API[Auth, predictions, chat, ask]
-  API --> DB
-  API -.-> LLM[LLM: moderation, question parsing]
-```
-
-One Node process serves the web app, the REST API and the WebSocket on one URL.
-
-| Folder | What is in it |
-|---|---|
-| `server/src/cricket` | Scoring rules (pure functions) and the simulator |
-| `server/src/match` | The engine that bowls, stores and announces balls |
-| `server/src/realtime` | WebSocket fan-out and replay |
-| `server/src/ai` | LLM client, commentary, Ask, summaries, guardrails |
-| `server/src/chat` | Chat routes and moderation |
-| `web/src` | React app (mobile first, installable, works offline for the scorecard) |
-| `test` | Automated tests |
+Build the `Dockerfile` on a host that runs a long-lived process with WebSockets, attach a Postgres
+database, and set the variables in `.env.example`. The host must not put the service to sleep; on a
+free plan that does, have an uptime monitor call `/api/health` every 10 minutes.
 
 ## API
 
@@ -70,25 +80,19 @@ One Node process serves the web app, the REST API and the WebSocket on one URL.
 Every ball is a message with `type: "ball"` and a `seq` that only increases, even when the match restarts.
 `over` is 1-based. The socket also sends `commentary`, `chat`, `over` and `summary` messages, which do not use `seq`.
 
-## Design decisions
+## AI usage log
 
-- **Store, then broadcast.** A fan never sees a ball that could be lost.
-- **No gap on reconnect.** Replay and subscribe happen in one synchronous step.
-- **The server decides locks.** An over is locked once its first ball has been bowled. A database
-  unique constraint enforces one prediction per fan per over.
-- **The model never supplies numbers.** For questions it only picks a query; code computes the answer.
-  Generated commentary and summaries are rejected if they contain unsupported numbers or events.
-- **AI is optional.** If the LLM is slow, down or out of quota, templates and the word list take over.
+**Building the project**
 
-## Deploying
+| Date | Tool | Used for |
+|---|---|---|
+| 26 Dec | Claude Code (Claude Sonnet) | Planning from the problem statement, writing the code, tests and documentation, and checking the app locally |
 
-Build the `Dockerfile` on any host that keeps a long-running process with WebSockets, attach a Postgres
-database, and set the variables in `.env.example`. The host must not put the service to sleep.
+**Inside the product** (an OpenAI-compatible model, set by environment variables)
 
-## Known limits
-
-- One server instance. The hub, rate limits and simulator live in memory, so scaling out needs a shared
-  channel such as Redis pub/sub. That is not built.
-- Balls older than `RETAIN_CYCLES` replays are deleted to fit a small database.
-- Sign-in tokens are kept in `localStorage`, which a cross-site script could read. React escapes all
-  text shown here; cookies with CSRF protection would be the next step.
+| Feature | What the model does | Guardrail |
+|---|---|---|
+| Commentary | Writes lines from one ball's data each | Rejected if it has unknown numbers, events or players |
+| Ask the match | Only when the rules do not understand: picks a query and player name | Code computes the answer; anything else is refused |
+| Chat moderation | Answers ALLOW or BLOCK | A word list runs first and works without the model |
+| Innings summary | Writes the summary text | Checked against the scorecard numbers, with a template fallback |

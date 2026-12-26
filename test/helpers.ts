@@ -14,6 +14,7 @@ export const testConfig: Config = {
   llmApiKey: null,
   llmModel: null,
   llmPerMinute: 0,
+  llmWriterPerDay: 0,
   ballIntervalMs: 2500,
   overs: 20,
   retainCycles: 3,

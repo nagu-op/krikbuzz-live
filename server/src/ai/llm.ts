@@ -9,6 +9,7 @@ export interface LlmRequest {
   /** "low" work (commentary) may only use part of the quota, so chat and questions are not starved. */
   priority: 'high' | 'low';
   timeoutMs?: number;
+  maxTokens?: number;
 }
 
 export type Llm = (request: LlmRequest) => Promise<string | null>;
@@ -19,7 +20,7 @@ export function createLlm(config: Config): Llm {
   const total = new RateLimiter(config.llmPerMinute, 60_000);
   const background = new RateLimiter(Math.floor(config.llmPerMinute * 0.6), 60_000);
 
-  return async ({ system, user, priority, timeoutMs = 4000 }) => {
+  return async ({ system, user, priority, timeoutMs = 4000, maxTokens = 400 }) => {
     if (priority === 'low' && background.hit('llm')) return null;
     if (total.hit('llm')) return null;
     try {
@@ -29,7 +30,7 @@ export function createLlm(config: Config): Llm {
         body: JSON.stringify({
           model: config.llmModel,
           temperature: 0.4,
-          max_tokens: 400,
+          max_tokens: maxTokens,
           messages: [
             { role: 'system', content: system },
             { role: 'user', content: user },

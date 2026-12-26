@@ -74,7 +74,7 @@ export async function openDb(databaseUrl: string | null, dataDir: string): Promi
 }
 
 function postgres(connectionString: string): Db {
-  const pool = new pg.Pool({ connectionString, max: 10 });
+  const pool = new pg.Pool({ connectionString, max: 5 });
   // Without this handler, a dropped idle connection would crash the process.
   pool.on('error', (error) => console.error('database connection error', error.message));
   return {

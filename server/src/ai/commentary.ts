@@ -1,10 +1,10 @@
 // One line of commentary per ball. Runs after the ball has already been sent, so it can never
-// slow the live feed. If the AI is unavailable or says something unsupported, a template is used.
+// slow the live feed. AI lines are written ahead of time (writer.ts); if there is none yet for a
+// ball, a template is used.
 import type { Ball } from '../../../shared/types.js';
 import { VARIANTS } from '../cricket/simulator.js';
 import type { Db } from '../db.js';
 import { numbersAreGrounded } from './grounding.js';
-import type { Llm } from './llm.js';
 
 export function templateLine(ball: Ball): string {
   const { batter, bowler } = ball;
@@ -30,7 +30,7 @@ export function templateLine(ball: Ball): string {
 }
 
 /** Only what happened on this ball. No history, so there is nothing to make things up about. */
-function factsOf(ball: Ball) {
+export function factsOf(ball: Ball) {
   return {
     overAndBall: `${ball.over - 1}.${ball.ball}`,
     battingTeam: ball.battingTeam,
@@ -54,23 +54,16 @@ export function isFaithful(line: string, ball: Ball): boolean {
   return numbersAreGrounded(line, factsOf(ball));
 }
 
-const SYSTEM = `You are a lively cricket commentator.
-Write ONE sentence, at most 25 words, about the single delivery in the JSON.
-Use only facts in the JSON. Do not mention history, milestones, fielders, shot placement numbers or any number not in the JSON.
-Reply with the sentence only.`;
+/** The demo match repeats every few cycles, so a line is stored by its place in the match. */
+export function cacheKey(ball: Ball, overs: number): string {
+  return `${ball.cycle % VARIANTS}:${overs}:${ball.index}`;
+}
 
-export function createCommentator(db: Db, llm: Llm, overs: number) {
+export function createCommentator(db: Db, overs: number) {
   return async (ball: Ball): Promise<string> => {
-    // The demo match repeats every few cycles, so each line only needs generating once.
-    const key = `${ball.cycle % VARIANTS}:${overs}:${ball.index}`;
-    const [cached] = await db.query<{ text: string }>('SELECT text FROM commentary_cache WHERE key = $1', [key]);
-    if (cached) return cached.text;
-
-    const reply = await llm({ system: SYSTEM, user: JSON.stringify(factsOf(ball)), priority: 'low' });
-    const line = reply?.replace(/^["']|["']$/g, '');
-    if (!line || !isFaithful(line, ball)) return templateLine(ball);
-
-    await db.query('INSERT INTO commentary_cache (key, text) VALUES ($1, $2) ON CONFLICT (key) DO NOTHING', [key, line]);
-    return line;
+    const [cached] = await db.query<{ text: string }>('SELECT text FROM commentary_cache WHERE key = $1', [
+      cacheKey(ball, overs),
+    ]);
+    return cached?.text ?? templateLine(ball);
   };
 }

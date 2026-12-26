@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { REFUSAL, askMatch, type MatchData } from '../server/src/ai/ask.js';
 import { isFaithful, templateLine } from '../server/src/ai/commentary.js';
 import { numbersAreGrounded } from '../server/src/ai/grounding.js';
+import { BATCH_SIZE, ballsOf, namesAStranger, writeBatch } from '../server/src/ai/writer.js';
+import { openDb } from '../server/src/db.js';
 import { applyDelivery, emptyScorecard } from '../server/src/cricket/scorecard.js';
 import { generateMatch } from '../server/src/cricket/simulator.js';
 import type { Ball } from '../shared/types.js';
@@ -64,5 +66,33 @@ describe('commentary guardrails', () => {
     for (const delivery of generateMatch(1, 20)) {
       expect(templateLine({ ...delivery, index: 1 } as Ball).length).toBeGreaterThan(10);
     }
+  });
+});
+
+describe('commentary writer', () => {
+  const balls = ballsOf(0, 20).slice(0, BATCH_SIZE);
+  const stored = async (reply: string) => {
+    const db = await openDb(null, 'memory://');
+    await writeBatch(db, async () => reply, 20, balls);
+    const rows = await db.query<{ text: string }>('SELECT text FROM commentary_cache');
+    await db.close();
+    return rows.map((row) => row.text);
+  };
+
+  it('stores a whole batch of honest lines from one request', async () => {
+    const lines = balls.map(() => 'Tidy stuff out in the middle.');
+    lines[0] = 'That is 250 runs for him this season.';
+    expect(await stored('```json\n' + JSON.stringify(lines) + '\n```')).toHaveLength(BATCH_SIZE - 1);
+  });
+
+  it('drops a reply that does not line up with the balls', async () => {
+    expect(await stored(JSON.stringify(['Only one line.']))).toHaveLength(0);
+    expect(await stored('Sorry, I cannot do that.')).toHaveLength(0);
+  });
+
+  it('spots a player who has no part in the ball', () => {
+    const ball = balls[0]!;
+    expect(namesAStranger(`${ball.batter} keeps it out.`, ball)).toBe(false);
+    expect(namesAStranger('Thomas keeps it out.', { ...ball, batter: 'Arjun Mehra', nonStriker: 'Kabir Sethi', bowler: 'Anil Reddy' })).toBe(true);
   });
 });
