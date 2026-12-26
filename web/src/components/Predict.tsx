@@ -24,11 +24,14 @@ export function Predict({ snapshot, session, overs, onSignIn }: Props) {
   const chosen = mine.find((p) => p.cycle === target.cycle && p.innings === target.innings && p.over === target.over);
   const token = session?.token;
 
-  // Refresh when an over has been scored.
-  useEffect(() => {
+  const loadBoard = () =>
     api<{ leaderboard: LeaderboardRow[] }>('/api/matches/demo/leaderboard')
       .then((data) => setBoard(data.leaderboard))
       .catch((problem) => setError(problem.message));
+
+  // Refresh when an over has been scored.
+  useEffect(() => {
+    void loadBoard();
     if (token) {
       api<{ predictions: Prediction[] }>('/api/matches/demo/predictions/me', { token })
         .then((data) => setMine(data.predictions))
@@ -47,6 +50,7 @@ export function Predict({ snapshot, session, overs, onSignIn }: Props) {
         body: { ...target, bucket },
       });
       setMine((current) => [data.prediction, ...current]);
+      void loadBoard();
     } catch (problem) {
       setError((problem as Error).message);
     } finally {

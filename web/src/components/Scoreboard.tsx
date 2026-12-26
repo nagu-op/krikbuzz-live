@@ -8,7 +8,8 @@ export function chipOf(ball: Ball): { label: string; kind: string; spoken: strin
   if (ball.extraType) return { label: `${ball.extraRuns}lb`, kind: 'extra', spoken: 'leg bye' };
   if (ball.batterRuns === 4) return { label: '4', kind: 'four', spoken: 'four' };
   if (ball.batterRuns === 6) return { label: '6', kind: 'six', spoken: 'six' };
-  return { label: String(ball.batterRuns), kind: 'run', spoken: `${ball.batterRuns} runs` };
+  const runs = ball.batterRuns;
+  return { label: String(runs), kind: 'run', spoken: runs === 0 ? 'no run' : runs === 1 ? '1 run' : `${runs} runs` };
 }
 
 export function Scoreboard({ snapshot, balls }: { snapshot: Snapshot; balls: Ball[] }) {

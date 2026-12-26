@@ -40,6 +40,6 @@ export function loadConfig(): Config {
     // The brief asks for at least one ball every 3 seconds. 2.5 s leaves room for jitter.
     ballIntervalMs: Math.min(Number(env.BALL_INTERVAL_MS ?? 2500), 2900),
     overs: Number(env.MATCH_OVERS ?? 20),
-    retainCycles: Number(env.RETAIN_CYCLES ?? 20),
+    retainCycles: Number(env.RETAIN_CYCLES ?? 6),
   };
 }

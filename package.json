@@ -5,7 +5,7 @@
   "type": "module",
   "description": "A real-time cricket match centre with AI commentary, predictions and chat",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "dev": "tsx watch server/src/index.ts",

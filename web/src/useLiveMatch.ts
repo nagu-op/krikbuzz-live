@@ -142,9 +142,14 @@ export function useLiveMatch(): LiveMatch {
           return;
         }
         case 'commentary':
-          set((s) => ({
-            balls: s.balls.map((b) => (b.seq === message.ballSeq ? { ...b, commentary: message.text } : b)),
-          }));
+          set((s) => {
+            const add = (b: Ball) => (b.seq === message.ballSeq ? { ...b, commentary: message.text } : b);
+            return {
+              balls: s.balls.map(add),
+              // Also in the snapshot, so the offline copy has the commentary too.
+              snapshot: s.snapshot && { ...s.snapshot, recentBalls: s.snapshot.recentBalls.map(add) },
+            };
+          });
           return;
         case 'chat':
           set((s) => ({ chat: [...s.chat.filter((c) => c.id !== message.id), message].slice(-50) }));

@@ -137,13 +137,19 @@ export class MatchEngine {
     };
 
     // Store first, announce second: a fan is never shown a ball that could be lost.
-    // If the insert fails, nothing has changed and the same ball is retried on the next tick.
-    await this.db.query('INSERT INTO balls (match_id, seq, cycle, data) VALUES ($1, $2, $3, $4)', [
-      MATCH_ID,
-      ball.seq,
-      ball.cycle,
-      JSON.stringify(ball),
-    ]);
+    try {
+      await this.db.query('INSERT INTO balls (match_id, seq, cycle, data) VALUES ($1, $2, $3, $4)', [
+        MATCH_ID,
+        ball.seq,
+        ball.cycle,
+        JSON.stringify(ball),
+      ]);
+    } catch (error) {
+      // Another copy of the server may have written this seq (hosts overlap them during a deploy).
+      // Reload from the database so that the next tick continues from the truth.
+      await this.load();
+      throw error;
+    }
 
     // No `await` between these lines, so a client joining now sees the ball exactly once.
     this.scorecard = scorecard;
