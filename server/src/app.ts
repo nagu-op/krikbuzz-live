@@ -1,9 +1,13 @@
 import Fastify, { type FastifyInstance } from 'fastify';
+import { createLlm } from './ai/llm.js';
 import { Auth, authRoutes, seedAdmin } from './auth.js';
+import { chatRoutes } from './chat/routes.js';
 import type { Config } from './config.js';
+import { bucketOf } from './cricket/scorecard.js';
 import { openDb } from './db.js';
 import { HttpError } from './http.js';
 import { MATCH_ID, MatchEngine } from './match/engine.js';
+import { predictionRoutes, scoreOver, settleFromScorecard, voidInnings } from './predictions.js';
 import { Hub, attachWebSocket } from './realtime/hub.js';
 import { matchRoutes } from './routes/matches.js';
 
@@ -50,22 +54,31 @@ export async function buildApp(config: Config): Promise<App> {
     reply.code(status).send({ error: status >= 500 ? 'Something went wrong' : error.message, code: error.code });
   });
 
+  const llm = createLlm(config);
   const hub = new Hub();
   const engine = new MatchEngine(
     db,
     { overs: config.overs, intervalMs: config.ballIntervalMs, retainCycles: config.retainCycles },
     {
       ball: (ball) => hub.publish(MATCH_ID, ball),
-      async overEnd() {},
-      async inningsEnd() {},
+      async overEnd(over) {
+        await scoreOver(db, over);
+        hub.publish(MATCH_ID, { type: 'over', matchId: MATCH_ID, ...over, bucket: bucketOf(over.runs) });
+      },
+      async inningsEnd(cycle, card) {
+        await voidInnings(db, cycle, card.innings);
+      },
     },
   );
   await engine.load();
+  await settleFromScorecard(db, engine.card);
   attachWebSocket(server.server, hub, (matchId, since) => (matchId === MATCH_ID ? engine.ballsSince(since) : null));
 
   server.get('/api/health', async () => ({ status: 'ok' }));
   authRoutes(server, db, auth);
   matchRoutes(server, engine, auth);
+  predictionRoutes(server, db, engine, auth);
+  chatRoutes(server, db, hub, auth, llm);
 
   return {
     server,

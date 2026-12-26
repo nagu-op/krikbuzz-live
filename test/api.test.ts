@@ -1,6 +1,7 @@
 // Contract tests: these call the real app over HTTP and WebSocket, as the graders will.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { App } from '../server/src/app.js';
+import { pointsFor } from '../server/src/predictions.js';
 import { call, listen, newFan, startTestApp, testConfig, waitFor } from './helpers.js';
 
 let app: App;
@@ -95,4 +96,75 @@ describe('live feed and realtime', () => {
       last = ball.seq;
     }
   }, 60_000);
+});
+
+describe('predictions and leaderboard', () => {
+  const path = '/api/matches/demo/predictions';
+
+  it('accepts one prediction per fan per over, locks started overs and scores the over', async () => {
+    const token = await newFan(url, 'Predictor');
+    const target = app.engine.predictionTarget();
+    const body = { ...target, bucket: '6-10' };
+
+    expect((await call(url, path, { body })).status).toBe(401);
+    expect((await call(url, path, { token, body: { ...body, bucket: '12' } })).status).toBe(400);
+    expect((await call(url, path, { token, body })).status).toBe(201);
+    expect((await call(url, path, { token, body })).status).toBe(409);
+
+    // Bowl until that over has started, then it must be locked for everyone.
+    const started = () => {
+      const now = app.engine.position();
+      return now.cycle === target.cycle && now.innings === target.innings && now.over === target.over;
+    };
+    while (!started()) await app.engine.bowl();
+    const late = await call(url, path, { token: await newFan(url), body });
+    expect(late.status).toBe(409);
+    expect(late.body.code).toBe('OVER_LOCKED');
+
+    // Bowl to the end of the over, then check the points.
+    while (app.engine.position().over === target.over && app.engine.position().innings === target.innings) {
+      await app.engine.bowl();
+    }
+    const mine = (await call(url, `${path}/me`, { token })).body.predictions[0];
+    const card = app.engine.card.innings.find((i) => i.innings === target.innings)!;
+    expect(mine.points).toBe(pointsFor('6-10', card.overRuns[target.over - 1]!));
+
+    const board = (await call(url, '/api/matches/demo/leaderboard')).body.leaderboard;
+    expect(board.find((r: any) => r.name === 'Predictor')).toMatchObject({ points: mine.points, predictions: 1 });
+  });
+
+  it('gives 10 for the right bucket, 3 for the next one and 0 otherwise', () => {
+    expect(pointsFor('6-10', 7)).toBe(10);
+    expect(pointsFor('0-5', 7)).toBe(3);
+    expect(pointsFor('11+', 7)).toBe(3);
+    expect(pointsFor('0-5', 14)).toBe(0);
+  });
+});
+
+describe('chat', () => {
+  const path = '/api/matches/demo/chat';
+
+  it('delivers a message to everyone watching', async () => {
+    const client = listen(url, 'matchId=demo');
+    await client.opened;
+    const sent = await call(url, path, { token: await newFan(url, 'Talker'), body: { text: 'What a shot!' } });
+    expect(sent.status).toBe(201);
+    await waitFor(() => client.messages.some((m) => m.type === 'chat' && m.text === 'What a shot!'));
+    client.close();
+  });
+
+  it('blocks abuse with 422', async () => {
+    const token = await newFan(url);
+    for (const rude of ['you are a b1tch', 'f u c k this', 'go die']) {
+      expect((await call(url, path, { token, body: { text: rude } })).status).toBe(422);
+    }
+    expect((await call(url, path, { token, body: { text: 'Classic pass through the covers' } })).status).toBe(201);
+  });
+
+  it('allows 5 messages in 10 seconds and then returns 429', async () => {
+    const token = await newFan(url);
+    const statuses = [];
+    for (let i = 0; i < 6; i += 1) statuses.push((await call(url, path, { token, body: { text: `hello ${i}` } })).status);
+    expect(statuses).toEqual([201, 201, 201, 201, 201, 429]);
+  });
 });

@@ -12,7 +12,7 @@ export class RateLimiter {
     const recent = (this.hits.get(key) ?? []).filter((time) => now - time < this.windowMs);
     if (recent.length >= this.limit) {
       this.hits.set(key, recent);
-      return Math.ceil((recent[0]! + this.windowMs - now) / 1000);
+      return Math.max(1, Math.ceil(((recent[0] ?? now) + this.windowMs - now) / 1000));
     }
     recent.push(now);
     this.hits.set(key, recent);
