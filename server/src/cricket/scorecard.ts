@@ -1,5 +1,5 @@
 // Pure cricket rules: no database, no network. Feed deliveries in order, get a scorecard out.
-import type { Bucket, Delivery, InningsCard, InningsNo, ScoreLine, Scorecard } from '../../../shared/types.js';
+import type { Bucket, Delivery, InningsCard, InningsNo, PredictionTarget, ScoreLine, Scorecard } from '../../../shared/types.js';
 
 export function formatOvers(legalBalls: number): string {
   return `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`;
@@ -125,4 +125,12 @@ export function scoreLine(scorecard: Scorecard, innings: InningsNo): ScoreLine {
     runRate: card?.runRate ?? 0,
     target: innings === 2 ? scorecard.target : null,
   };
+}
+
+/** The next over that has not started, which is the one fans are invited to predict. */
+export function nextOpenOver(scorecard: Scorecard, at: PredictionTarget): PredictionTarget {
+  const { cycle, innings, over } = at;
+  const card = scorecard.innings.find((i) => i.innings === innings);
+  if (!card?.complete && over < scorecard.oversPerInnings) return { cycle, innings, over: over + 1 };
+  return innings === 1 ? { cycle, innings: 2, over: 1 } : { cycle: cycle + 1, innings: 1, over: 1 };
 }

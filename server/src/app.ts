@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { createCommentator } from './ai/commentary.js';
 import { createLlm } from './ai/llm.js';
@@ -110,6 +113,16 @@ export async function buildApp(config: Config): Promise<App> {
   predictionRoutes(server, db, engine, auth);
   chatRoutes(server, db, hub, auth, llm);
   aiRoutes(server, db, engine, auth, llm);
+
+  // In production the same server also serves the built web app.
+  const web = resolve('dist/web');
+  if (existsSync(web)) {
+    await server.register(fastifyStatic, { root: web });
+    server.setNotFoundHandler((request, reply) => {
+      if (request.method === 'GET' && !request.url.startsWith('/api/')) return reply.sendFile('index.html');
+      return reply.code(404).send({ error: 'Not found' });
+    });
+  }
 
   return {
     server,

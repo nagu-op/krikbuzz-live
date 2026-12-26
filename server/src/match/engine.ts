@@ -1,6 +1,6 @@
 // Runs the always-live demo match. It owns the current state and is the only place balls are created.
 import type { Ball, Delivery, InningsCard, InningsNo, PredictionTarget, Scorecard, Snapshot } from '../../../shared/types.js';
-import { applyDelivery, emptyScorecard, scoreLine } from '../cricket/scorecard.js';
+import { applyDelivery, emptyScorecard, nextOpenOver, scoreLine } from '../cricket/scorecard.js';
 import { TEAMS, VARIANTS, generateMatch } from '../cricket/simulator.js';
 import type { Db } from '../db.js';
 
@@ -83,12 +83,8 @@ export class MatchEngine {
     return last ? { cycle: last.cycle, innings: last.innings, over: last.over } : { cycle: this.cycle, innings: 1, over: 0 };
   }
 
-  /** The next over that has not started, which is the one fans are invited to predict. */
   predictionTarget(): PredictionTarget {
-    const { cycle, innings, over } = this.position();
-    const card = this.scorecard.innings.find((i) => i.innings === innings);
-    if (!card?.complete && over < this.options.overs) return { cycle, innings, over: over + 1 };
-    return innings === 1 ? { cycle, innings: 2, over: 1 } : { cycle: cycle + 1, innings: 1, over: 1 };
+    return nextOpenOver(this.scorecard, this.position());
   }
 
   matchInfo(): Snapshot['match'] {
