@@ -3,7 +3,7 @@
 A real-time cricket match centre: live score, ball-by-ball commentary, over predictions, fan chat and
 "Ask the match". A built-in simulator plays an endless demo match (id `demo`). All teams and players are fictional.
 
-**Live link:** _add after deploying_
+**Live link:** https://krikbuzz-live-w0v2.onrender.com/
 
 Diagram, data model and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md)
 
@@ -22,7 +22,7 @@ These are public demo accounts for reviewers.
 |---|---|
 | M1 Auth and roles | Done |
 | M2 Live feed and scorecard | Done |
-| M3 Realtime fan-out and replay | Done; 50 clients tested locally |
+| M3 Realtime fan-out and replay | Done; 50 clients on the live link all got every ball, at most 12 ms apart |
 | M4 Predictions and leaderboard | Done |
 | M5 Chat, rate limit, moderation | Done; word list plus AI when a key is set |
 | M6 AI commentary and Ask | Done; templates and rules when the AI is unavailable |
@@ -32,6 +32,7 @@ These are public demo accounts for reviewers.
 | Bonus: offline scorecard (PWA) | Done |
 | Bonus: voice "Ask the match" | Built; needs a browser with speech recognition |
 | Bonus: push notifications | Not built |
+| Extra: light and dark themes | Done; light by default |
 
 ## Setup
 
@@ -54,7 +55,10 @@ npm run loadtest -- http://localhost:3000 50 30
 
 ## Deploying
 
-Build the `Dockerfile` on a host that runs a long-lived process with WebSockets, attach a Postgres
+The live app runs the `Dockerfile` on Render (free web service, Singapore), with Supabase Postgres,
+Google Gemini and a cron-job.org check every 10 minutes to keep it awake.
+
+To deploy your own copy, build the `Dockerfile` on a host that runs a long-lived process with WebSockets, attach a Postgres
 database, and set the variables in `.env.example`. The host must not put the service to sleep; on a
 free plan that does, have an uptime monitor call `/api/health` every 10 minutes.
 
@@ -87,6 +91,7 @@ Every ball is a message with `type: "ball"` and a `seq` that only increases, eve
 | Date | Tool | Used for |
 |---|---|---|
 | 26 Dec | Claude Code (Claude Sonnet) | Planning from the problem statement, writing the code, tests and documentation, and checking the app locally |
+| 26–27 Dec | Claude Code (Claude Sonnet) | Deployment guidance, testing the live link, redesigning the interface, the theme switch and bug fixes |
 
 **Inside the product** (an OpenAI-compatible model, set by environment variables)
 
