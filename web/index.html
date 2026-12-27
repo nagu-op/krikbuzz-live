@@ -10,9 +10,8 @@
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <title>Krikbuzz Live</title>
     <script>
-      // The saved choice wins; otherwise follow the phone's setting.
-      document.documentElement.dataset.theme =
-        localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      // Light unless the visitor has chosen dark before.
+      document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light';
     </script>
   </head>
   <body>

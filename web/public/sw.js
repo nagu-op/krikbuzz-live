@@ -1,16 +1,21 @@
 // Service worker: keeps the app itself available offline.
 // The scorecard data is saved separately by the app, in localStorage.
-const CACHE = 'krikbuzz-v1';
+const CACHE = 'krikbuzz-v2';
+
+// Saves the page together with the files it needs. The page goes in last, so the saved copy is complete.
+async function savePage(page) {
+  if (!page.ok || !page.headers.get('content-type')?.includes('text/html')) return;
+  const cache = await caches.open(CACHE);
+  // Read the built file names out of the page, because they change with every release.
+  const assets = [...(await page.clone().text()).matchAll(/\/assets\/[^"']+/g)].map((match) => match[0]);
+  await cache.addAll([...assets, '/manifest.webmanifest', '/icon-192.png']);
+  await cache.put('/', page);
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
-      const cache = await caches.open(CACHE);
-      const page = await fetch('/', { cache: 'reload' });
-      // Read the built file names out of the page, because they change with every release.
-      const assets = [...(await page.clone().text()).matchAll(/\/assets\/[^"']+/g)].map((match) => match[0]);
-      await cache.put('/', page);
-      await cache.addAll([...assets, '/manifest.webmanifest', '/icon-192.png']);
+      await savePage(await fetch('/', { cache: 'reload' }));
       await self.skipWaiting();
     })(),
   );
@@ -31,8 +36,15 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
 
   if (request.mode === 'navigate') {
-    // Newest page when online, saved page when not.
-    event.respondWith(fetch(request).catch(() => caches.match('/')));
+    // Newest page when online (and remember it), saved page when not.
+    event.respondWith(
+      fetch(request)
+        .then((page) => {
+          event.waitUntil(savePage(page.clone()));
+          return page;
+        })
+        .catch(() => caches.match('/')),
+    );
     return;
   }
   // Built files never change under the same name, so the saved copy is always right.

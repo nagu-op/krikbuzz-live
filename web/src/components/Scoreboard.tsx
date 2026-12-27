@@ -64,7 +64,7 @@ export function Scoreboard({ snapshot, balls }: { snapshot: Snapshot; balls: Bal
         need !== null &&
         need > 0 && (
           <p className="equation">
-            {innings.battingTeam} need {need} runs in {ballsLeft} balls
+            {innings.battingTeam} need {need} {need === 1 ? 'run' : 'runs'} in {ballsLeft} {ballsLeft === 1 ? 'ball' : 'balls'}
           </p>
         )
       )}
