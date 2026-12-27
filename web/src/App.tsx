@@ -11,6 +11,8 @@ import { useLiveMatch } from './useLiveMatch';
 const TABS = ['Live', 'Scorecard', 'Predict', 'Chat', 'Ask'] as const;
 type Tab = (typeof TABS)[number];
 
+const ICONS: Record<Tab, string> = { Live: '🏏', Scorecard: '📊', Predict: '🎯', Chat: '💬', Ask: '✨' };
+
 const STATUS = { connecting: 'Connecting…', live: 'Live', reconnecting: 'Reconnecting…', offline: 'Offline' };
 
 export function App() {
@@ -70,7 +72,12 @@ export function App() {
                 {match.error} Retrying…
               </p>
             ) : (
-              <p className="muted">Loading the match…</p>
+              <div className="skeleton">
+                <p className="muted">Loading the match…</p>
+                <span />
+                <span />
+                <span />
+              </div>
             )}
           </div>
         ) : (
@@ -87,11 +94,14 @@ export function App() {
                   tabIndex={tab === name ? 0 : -1}
                   onClick={() => setTab(name)}
                 >
+                  <span className="tab-icon" aria-hidden="true">
+                    {ICONS[name]}
+                  </span>
                   {name}
                 </button>
               ))}
             </div>
-            <div id="panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+            <div key={tab} id="panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
               {tab === 'Live' && <Feed balls={match.balls} summary={match.summary} />}
               {tab === 'Scorecard' && <Card scorecard={match.snapshot.scorecard} />}
               {tab === 'Predict' && (

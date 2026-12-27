@@ -11,6 +11,16 @@ export function Card({ scorecard }: { scorecard: Scorecard }) {
           <h2>
             {innings.battingTeam} {innings.runs}/{innings.wickets} <small>({innings.overs})</small>
           </h2>
+          <div className="bars" role="img" aria-label={`Runs in each over: ${innings.overRuns.join(', ')}`}>
+            {innings.overRuns.map((runs, over) => (
+              <span
+                key={over}
+                title={`Over ${over + 1}: ${runs} runs`}
+                style={{ height: `${Math.max(6, (runs / Math.max(...innings.overRuns, 1)) * 100)}%` }}
+              />
+            ))}
+          </div>
+          <p className="muted bars-label">Runs per over</p>
           <table>
             <thead>
               <tr>

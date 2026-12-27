@@ -26,11 +26,17 @@ export function Scoreboard({ snapshot, balls }: { snapshot: Snapshot; balls: Bal
 
   return (
     <section className="score card" aria-label="Scoreboard">
+      {/* The key restarts the animation on every new ball. Screen readers get this from App instead. */}
+      {last && (last.wicket || last.batterRuns === 4 || last.batterRuns === 6) && (
+        <span key={last.seq} className={`burst ${chipOf(last).kind}`} aria-hidden="true">
+          {last.wicket ? 'WICKET!' : last.batterRuns === 6 ? 'SIX!' : 'FOUR!'}
+        </span>
+      )}
       <p className="teams">
         <strong>{innings.battingTeam}</strong> v {innings.bowlingTeam}
       </p>
       <p className="total">
-        <span className="runs">
+        <span key={`${innings.runs}-${innings.wickets}`} className="runs">
           {innings.runs}/{innings.wickets}
         </span>
         <span className="overs">{innings.overs} overs</span>
@@ -43,11 +49,26 @@ export function Scoreboard({ snapshot, balls }: { snapshot: Snapshot; balls: Bal
           </>
         )}
       </p>
+      {scorecard.target !== null && innings.innings === 2 && (
+        <div
+          className="chase"
+          role="progressbar"
+          aria-label="Runs towards the target"
+          aria-valuemin={0}
+          aria-valuemax={scorecard.target}
+          aria-valuenow={Math.min(innings.runs, scorecard.target)}
+        >
+          <span style={{ width: `${Math.min(100, (innings.runs / scorecard.target) * 100)}%` }} />
+        </div>
+      )}
       {scorecard.result && <p className="result">{scorecard.result}</p>}
       {last && !scorecard.result && (
         <p className="players">
           {last.batter} facing {last.bowler}
         </p>
+      )}
+      {thisOver.length > 0 && (
+        <p className="over-total">Runs this over: {thisOver.reduce((sum, ball) => sum + ball.runs, 0)}</p>
       )}
       <ol className="over" aria-label="This over">
         {thisOver.map((ball) => {

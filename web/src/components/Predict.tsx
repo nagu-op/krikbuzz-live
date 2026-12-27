@@ -119,7 +119,7 @@ export function Predict({ snapshot, session, overs, onSignIn }: Props) {
               {board.map((row) => (
                 <tr key={row.userId} className={row.userId === session?.user.id ? 'me' : ''}>
                   <th scope="row">
-                    {row.rank}. {row.name}
+                    {['🥇', '🥈', '🥉'][row.rank - 1] ?? `${row.rank}.`} {row.name}
                   </th>
                   <td>{row.exact}</td>
                   <td>{row.points}</td>

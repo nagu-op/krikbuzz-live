@@ -21,7 +21,7 @@ export function Feed({ balls, summary }: { balls: Ball[]; summary: Summary | nul
         {balls.map((ball) => {
           const chip = chipOf(ball);
           return (
-            <li key={ball.seq} className="card">
+            <li key={ball.seq} className={`card ball-${chip.kind}`}>
               <span className={`chip ${chip.kind}`} aria-hidden="true">
                 {chip.label}
               </span>
