@@ -1,4 +1,4 @@
-import { runRate } from '../../../server/src/cricket/scorecard';
+import { formatOvers, runRate } from '../../../server/src/cricket/scorecard';
 import type { Ball, Snapshot } from '../../../shared/types';
 
 export function chipOf(ball: Ball): { label: string; kind: string; spoken: string } {
@@ -17,70 +17,136 @@ export function Scoreboard({ snapshot, balls }: { snapshot: Snapshot; balls: Bal
   const innings = scorecard.innings.at(-1);
   if (!innings) return <section className="score card">The next match is about to start.</section>;
 
+  const first = innings.innings === 2 ? scorecard.innings[0] : undefined;
   const last = balls[0];
   const thisOver = balls
     .filter((b) => last && b.cycle === last.cycle && b.innings === last.innings && b.over === last.over)
     .reverse();
   const need = scorecard.target !== null && innings.innings === 2 ? scorecard.target - innings.runs : null;
   const ballsLeft = scorecard.oversPerInnings * 6 - innings.legalBalls;
+  const atCrease =
+    last && !scorecard.result
+      ? innings.batters.filter((b) => !b.out && (b.name === last.batter || b.name === last.nonStriker))
+      : [];
+  const bowler = last && !scorecard.result ? innings.bowlers.find((b) => b.name === last.bowler) : undefined;
 
   return (
     <section className="score card" aria-label="Scoreboard">
-      {/* The key restarts the animation on every new ball. Screen readers get this from App instead. */}
-      {last && (last.wicket || last.batterRuns === 4 || last.batterRuns === 6) && (
-        <span key={last.seq} className={`burst ${chipOf(last).kind}`} aria-hidden="true">
-          {last.wicket ? 'WICKET!' : last.batterRuns === 6 ? 'SIX!' : 'FOUR!'}
-        </span>
+      {first && (
+        <p className="team">
+          <span>{first.battingTeam}</span>
+          <span>
+            {first.runs}/{first.wickets} <small>({first.overs})</small>
+          </span>
+        </p>
       )}
-      <p className="teams">
-        <strong>{innings.battingTeam}</strong> v {innings.bowlingTeam}
-      </p>
-      <p className="total">
-        <span key={`${innings.runs}-${innings.wickets}`} className="runs">
-          {innings.runs}/{innings.wickets}
+      <p className="team batting">
+        <span>{innings.battingTeam}</span>
+        <span>
+          <b>
+            {innings.runs}/{innings.wickets}
+          </b>{' '}
+          <small>({innings.overs})</small>
         </span>
-        <span className="overs">{innings.overs} overs</span>
       </p>
-      <p className="rates">
-        Run rate {innings.runRate.toFixed(2)}
-        {need !== null && need > 0 && !scorecard.result && (
-          <>
-            {' · '}Need {need} from {ballsLeft} balls (RRR {runRate(need, ballsLeft).toFixed(2)})
-          </>
-        )}
-      </p>
-      {scorecard.target !== null && innings.innings === 2 && (
+      {!first && (
+        <p className="team">
+          <span>{innings.bowlingTeam}</span>
+          <span>
+            <small>Yet to bat</small>
+          </span>
+        </p>
+      )}
+
+      {scorecard.result ? (
+        <p className="equation">{scorecard.result}</p>
+      ) : (
+        need !== null &&
+        need > 0 && (
+          <p className="equation">
+            {innings.battingTeam} need {need} runs in {ballsLeft} balls
+          </p>
+        )
+      )}
+      {need !== null && (
         <div
           className="chase"
           role="progressbar"
           aria-label="Runs towards the target"
           aria-valuemin={0}
-          aria-valuemax={scorecard.target}
-          aria-valuenow={Math.min(innings.runs, scorecard.target)}
+          aria-valuemax={scorecard.target!}
+          aria-valuenow={Math.min(innings.runs, scorecard.target!)}
         >
-          <span style={{ width: `${Math.min(100, (innings.runs / scorecard.target) * 100)}%` }} />
+          <span style={{ width: `${Math.min(100, (innings.runs / scorecard.target!) * 100)}%` }} />
         </div>
       )}
-      {scorecard.result && <p className="result">{scorecard.result}</p>}
-      {last && !scorecard.result && (
-        <p className="players">
-          {last.batter} facing {last.bowler}
+      <p className="rates">
+        CRR <b>{innings.runRate.toFixed(2)}</b>
+        {need !== null && need > 0 && !scorecard.result && (
+          <>
+            RRR <b>{runRate(need, ballsLeft).toFixed(2)}</b>
+          </>
+        )}
+        {scorecard.target !== null && innings.innings === 2 && (
+          <>
+            Target <b>{scorecard.target}</b>
+          </>
+        )}
+      </p>
+
+      {atCrease.length > 0 && (
+        <table className="crease">
+          <thead>
+            <tr>
+              <th scope="col">Batter</th>
+              <th scope="col">R</th>
+              <th scope="col">B</th>
+              <th scope="col">4s</th>
+              <th scope="col">6s</th>
+            </tr>
+          </thead>
+          <tbody>
+            {atCrease.map((b) => (
+              <tr key={b.name}>
+                <th scope="row">
+                  {b.name}
+                  {b.name === last!.batter ? ' *' : ''}
+                </th>
+                <td>{b.runs}</td>
+                <td>{b.balls}</td>
+                <td>{b.fours}</td>
+                <td>{b.sixes}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {bowler && (
+        <p className="bowling">
+          <span>{bowler.name}</span>
+          <span>
+            {bowler.wickets}/{bowler.runs} <small>({formatOvers(bowler.balls)})</small>
+          </span>
         </p>
       )}
+
       {thisOver.length > 0 && (
-        <p className="over-total">Runs this over: {thisOver.reduce((sum, ball) => sum + ball.runs, 0)}</p>
+        <div className="this-over">
+          <span aria-hidden="true">This over</span>
+          <ol className="over" aria-label="This over">
+            {thisOver.map((ball) => {
+              const chip = chipOf(ball);
+              return (
+                <li key={ball.seq} className={`chip ${chip.kind}`}>
+                  <span aria-hidden="true">{chip.label}</span>
+                  <span className="sr-only">{chip.spoken}</span>
+                </li>
+              );
+            })}
+          </ol>
+          <b>{thisOver.reduce((sum, ball) => sum + ball.runs, 0)}</b>
+        </div>
       )}
-      <ol className="over" aria-label="This over">
-        {thisOver.map((ball) => {
-          const chip = chipOf(ball);
-          return (
-            <li key={ball.seq} className={`chip ${chip.kind}`}>
-              <span aria-hidden="true">{chip.label}</span>
-              <span className="sr-only">{chip.spoken}</span>
-            </li>
-          );
-        })}
-      </ol>
     </section>
   );
 }

@@ -46,12 +46,7 @@ export function Chat({ messages, session, onSignIn }: Props) {
           <ol className="messages" ref={list} aria-live="polite" tabIndex={0} aria-label="Messages">
             {messages.map((m) => (
               <li key={m.id}>
-                <span className="avatar" style={{ background: `hsl(${(m.userId * 67) % 360} 55% 40%)` }} aria-hidden="true">
-                  {m.name.charAt(0).toUpperCase()}
-                </span>
-                <p className={m.userId === session?.user.id ? 'bubble mine' : 'bubble'}>
-                  <strong>{m.name}</strong> {m.text}
-                </p>
+                <strong className={m.userId === session?.user.id ? 'mine' : ''}>{m.name}</strong> {m.text}
               </li>
             ))}
           </ol>

@@ -11,8 +11,6 @@ import { useLiveMatch } from './useLiveMatch';
 const TABS = ['Live', 'Scorecard', 'Predict', 'Chat', 'Ask'] as const;
 type Tab = (typeof TABS)[number];
 
-const ICONS: Record<Tab, string> = { Live: '🏏', Scorecard: '📊', Predict: '🎯', Chat: '💬', Ask: '✨' };
-
 const STATUS = { connecting: 'Connecting…', live: 'Live', reconnecting: 'Reconnecting…', offline: 'Offline' };
 
 export function App() {
@@ -94,9 +92,6 @@ export function App() {
                   tabIndex={tab === name ? 0 : -1}
                   onClick={() => setTab(name)}
                 >
-                  <span className="tab-icon" aria-hidden="true">
-                    {ICONS[name]}
-                  </span>
                   {name}
                 </button>
               ))}

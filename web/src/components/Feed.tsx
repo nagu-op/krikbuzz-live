@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import type { Ball, Summary } from '../../../shared/types';
 import { chipOf } from './Scoreboard';
 
@@ -17,24 +18,40 @@ export function Feed({ balls, summary }: { balls: Ball[]; summary: Summary | nul
           </ul>
         </article>
       )}
-      <ol className="feed">
-        {balls.map((ball) => {
+      <ol className="feed card">
+        {balls.map((ball, i) => {
           const chip = chipOf(ball);
+          // Newest first, so a change of over from the ball above marks where this over ended.
+          const newer = balls[i - 1];
+          const overEnded =
+            newer && (newer.over !== ball.over || newer.innings !== ball.innings || newer.cycle !== ball.cycle);
           return (
-            <li key={ball.seq} className={`card ball-${chip.kind}`}>
-              <span className={`chip ${chip.kind}`} aria-hidden="true">
-                {chip.label}
-              </span>
-              <div>
-                <p className="ball-title">
-                  <strong>
+            <Fragment key={ball.seq}>
+              {overEnded && (
+                <li className="over-end">
+                  <span>End of over {ball.over}</span>
+                  <span>
+                    {ball.battingTeam} {ball.score.runs}/{ball.score.wickets}
+                  </span>
+                </li>
+              )}
+              <li className="ball">
+                <div className="ball-mark">
+                  <span className={`chip ${chip.kind}`} aria-hidden="true">
+                    {chip.label}
+                  </span>
+                  <span className="ball-no">
                     {ball.over - 1}.{ball.ball}
-                  </strong>{' '}
-                  {ball.bowler} to {ball.batter}, {chip.spoken}
-                </p>
-                <p className="commentary">{ball.commentary ?? '…'}</p>
-              </div>
-            </li>
+                  </span>
+                </div>
+                <div>
+                  <p className="ball-title">
+                    {ball.bowler} to {ball.batter}, <strong>{chip.spoken}</strong>
+                  </p>
+                  <p className="commentary">{ball.commentary ?? '…'}</p>
+                </div>
+              </li>
+            </Fragment>
           );
         })}
       </ol>
