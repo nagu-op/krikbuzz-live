@@ -13,8 +13,8 @@ These are public demo accounts for reviewers.
 
 | Role | Email | Password |
 |---|---|---|
-| Fan | _add after deploying_ | _add after deploying_ |
-| Admin | _add after deploying_ | _add after deploying_ |
+| Fan | fan@krikbuzz.test  | jpCcy6E9ZuehxWF |
+| Admin | admin@krikbuzz.test | River4Lamp82 |
 
 ## Feature status
 
