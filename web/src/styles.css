@@ -9,8 +9,36 @@
   --four: #1666c5;
   --six: #6a3bb5;
   --wicket: #c4262e;
+  --field: #fff;
+  --edge: #cdd2da;
+  --edge-strong: #aab2be;
+  --soft: #f4f6f8;
+  --soft-strong: #e9ecf1;
+  --mine: #e8f5ef;
+  --name: #13508f;
+  --good: #0a7d5a;
+  --bad: #c4262e;
   color-scheme: light;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+}
+
+:root[data-theme='dark'] {
+  --bg: #0e1116;
+  --card: #171b22;
+  --line: #272d37;
+  --text: #e8ebf0;
+  --muted: #9aa4b2;
+  --brand: #12181f;
+  --field: #1e232c;
+  --edge: #353d4a;
+  --edge-strong: #4a5464;
+  --soft: #1e232c;
+  --soft-strong: #2a303b;
+  --mine: #15332a;
+  --name: #7cb8ff;
+  --good: #4fd1a5;
+  --bad: #ff8a8f;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -24,7 +52,7 @@ h2 { font-size: 0.9375rem; font-weight: 700; margin-bottom: 0.5rem; }
 h2 small, .muted { color: var(--muted); font-weight: 400; }
 .muted { font-size: 0.8125rem; }
 .empty { color: var(--muted); text-align: center; padding: 1.5rem 0; font-size: 0.875rem; }
-.error { color: var(--wicket); font-size: 0.875rem; margin-top: 0.5rem; }
+.error { color: var(--bad); font-size: 0.875rem; margin-top: 0.5rem; }
 
 .status { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
 .status::before { content: ''; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: #9aa5b5; }
@@ -38,20 +66,20 @@ h2 small, .muted { color: var(--muted); font-weight: 400; }
 .team small { font-weight: 400; font-size: 0.8125rem; }
 .team.batting { color: var(--text); font-size: 1.0625rem; font-weight: 700; }
 .team.batting b { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em; }
-.equation { color: var(--accent); font-weight: 600; font-size: 0.875rem; margin-top: 0.35rem; }
+.equation { color: var(--good); font-weight: 600; font-size: 0.875rem; margin-top: 0.35rem; }
 .chase { height: 3px; margin-top: 0.4rem; background: var(--line); }
 .chase span { display: block; height: 100%; background: var(--accent); transition: width 0.4s; }
 .rates { font-size: 0.75rem; color: var(--muted); margin-top: 0.4rem; }
 .rates b { color: var(--text); margin: 0 0.9rem 0 0.25rem; }
 .crease { margin-top: 0.625rem; border-top: 1px solid var(--line); }
-.crease tbody th { color: var(--four); font-weight: 600; }
+.crease tbody th { color: var(--name); font-weight: 600; }
 .bowling { display: flex; justify-content: space-between; font-size: 0.8125rem; padding: 0.4rem 0.25rem 0; }
 .bowling small { color: var(--muted); }
 .this-over { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.625rem; padding-top: 0.625rem; border-top: 1px solid var(--line); font-size: 0.75rem; color: var(--muted); }
 .this-over b { color: var(--text); margin-left: auto; font-size: 0.875rem; }
 .over { display: flex; flex-wrap: wrap; gap: 0.3rem; list-style: none; }
 
-.chip { flex: none; display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: #e9ecf1; color: var(--text); font-size: 0.75rem; font-weight: 700; }
+.chip { flex: none; display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--soft-strong); color: var(--text); font-size: 0.75rem; font-weight: 700; }
 .chip.four { background: var(--four); color: #fff; }
 .chip.six { background: var(--six); color: #fff; }
 .chip.wicket { background: var(--wicket); color: #fff; }
@@ -62,15 +90,15 @@ h2 small, .muted { color: var(--muted); font-weight: 400; }
 .tabs button[aria-selected='true'] { color: var(--text); border-bottom-color: var(--accent); }
 
 button, input { font: inherit; color: inherit; border-radius: 6px; min-height: 2.75rem; }
-button { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; background: #fff; border: 1px solid #cdd2da; padding: 0 0.9rem; font-weight: 600; transition: background-color 0.15s, border-color 0.15s; }
-button:not(:disabled):hover { background: #f4f6f8; border-color: #aab2be; }
-button:not(:disabled):active { background: #e9ecf1; }
+button { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; background: var(--field); border: 1px solid var(--edge); padding: 0 0.9rem; font-weight: 600; transition: background-color 0.15s, border-color 0.15s; }
+button:not(:disabled):hover { background: var(--soft); border-color: var(--edge-strong); }
+button:not(:disabled):active { background: var(--soft-strong); }
 button:disabled { opacity: 0.55; cursor: default; }
 button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 button.primary:not(:disabled):hover, button.primary:not(:disabled):active { background: #086a4c; border-color: #086a4c; }
 button.link { background: none; border: 0; color: var(--muted); font-weight: 400; font-size: 0.8125rem; text-decoration: underline; min-height: 2rem; padding: 0; }
 header button.link, header button.link:not(:disabled):hover { color: #c5d2df; background: none; }
-input { width: 100%; min-width: 0; background: #fff; border: 1px solid #cdd2da; padding: 0 0.75rem; }
+input { width: 100%; min-width: 0; background: var(--field); border: 1px solid var(--edge); padding: 0 0.75rem; }
 input:focus { border-color: var(--accent); }
 :focus-visible { outline: 2px solid var(--four); outline-offset: 2px; }
 
@@ -86,7 +114,7 @@ input:focus { border-color: var(--accent); }
 .ball-title { font-size: 0.75rem; color: var(--muted); }
 .ball-title strong { color: var(--text); }
 .commentary { font-size: 0.875rem; margin-top: 0.1rem; }
-.over-end { display: flex; justify-content: space-between; margin: 0 -0.875rem; padding: 0.4rem 0.875rem; background: #f4f6f8; border-block: 1px solid var(--line); font-size: 0.75rem; font-weight: 700; }
+.over-end { display: flex; justify-content: space-between; margin: 0 -0.875rem; padding: 0.4rem 0.875rem; background: var(--soft); border-block: 1px solid var(--line); font-size: 0.75rem; font-weight: 700; }
 .summary { border-top: 3px solid var(--accent); }
 .summary ul { padding-left: 1.1rem; margin-top: 0.5rem; font-size: 0.875rem; }
 
@@ -96,7 +124,7 @@ thead th { color: var(--muted); font-size: 0.6875rem; font-weight: 700; text-tra
 th:first-child { text-align: left; }
 tbody th { font-weight: 600; }
 th small { display: block; color: var(--muted); font-weight: 400; }
-tr.me { background: #e8f5ef; }
+tr.me { background: var(--mine); }
 .bars { display: flex; align-items: flex-end; gap: 2px; height: 3.5rem; border-bottom: 1px solid var(--line); }
 .bars span { flex: 1; max-width: 1.25rem; background: #7fb8a5; }
 .bars span:hover { background: var(--accent); }
@@ -112,11 +140,15 @@ tr.me { background: #e8f5ef; }
 .suggestions button { font-size: 0.75rem; min-height: 2rem; border-radius: 99px; }
 .messages { list-style: none; max-height: 45vh; overflow-y: auto; font-size: 0.875rem; }
 .messages li { padding: 0.45rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
-.messages strong { color: var(--brand); margin-right: 0.35rem; }
-.messages strong.mine { color: var(--accent); }
+.messages strong { color: var(--name); margin-right: 0.35rem; }
+.messages strong.mine { color: var(--good); }
 
-.skeleton span { display: block; height: 0.8rem; margin-top: 0.6rem; border-radius: 4px; background: #e9ecf1; }
+.skeleton span { display: block; height: 0.8rem; margin-top: 0.6rem; border-radius: 4px; background: var(--soft-strong); }
 .skeleton span:last-child { width: 60%; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+
+header button.theme { min-height: 2.25rem; width: 2.25rem; padding: 0; background: none; border: 1px solid rgb(255 255 255 / 0.25); color: #fff; }
+header button.theme:not(:disabled):hover, header button.theme:not(:disabled):active { background: rgb(255 255 255 / 0.12); border-color: rgb(255 255 255 / 0.45); }
+:root[data-theme='dark'] .banner, :root[data-theme='dark'] .chip.extra { background: #4a3608; border-color: #6b4f10; color: #ffe29a; }

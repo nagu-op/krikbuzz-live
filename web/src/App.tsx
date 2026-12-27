@@ -6,6 +6,7 @@ import { Chat } from './components/Chat';
 import { Feed } from './components/Feed';
 import { Predict } from './components/Predict';
 import { Scoreboard } from './components/Scoreboard';
+import { ThemeToggle } from './components/ThemeToggle';
 import { useLiveMatch } from './useLiveMatch';
 
 const TABS = ['Live', 'Scorecard', 'Predict', 'Chat', 'Ask'] as const;
@@ -53,6 +54,7 @@ export function App() {
             Sign out
           </button>
         )}
+        <ThemeToggle />
       </header>
 
       <main>
